@@ -1,0 +1,60 @@
+# Blueprint Definition (blueprints/automation/github_release_tracker.yaml)
+blueprint:
+  name: GitHub Release Todo Creator
+  description: Erstellt automatisch Todo-Items für neue GitHub Releases
+  domain: automation
+  author: Scharada
+  
+  input:
+    github_sensor:
+      name: GitHub Release Sensor
+      description: Der Sensor, der GitHub Releases überwacht
+      selector:
+        entity:
+          domain: sensor
+          
+    project_name:
+      name: Project Name
+      description: Name des Projekts für den Todo-Titel
+      selector:
+        text:
+          
+    todo_list:
+      name: Todo List
+      description: Die Todo-Liste, in die das Item eingefügt werden soll
+      default: todo.automation
+      selector:
+        entity:
+          domain: todo
+          
+    due_date_offset:
+      name: Due Date Offset (Tage)
+      description: Wie viele Tage ab heute soll das Fälligkeitsdatum sein?
+      default: 0
+      selector:
+        number:
+          min: 0
+          max: 30
+          mode: box
+
+trigger:
+  - platform: state
+    entity_id: !input github_sensor
+    attribute: tag
+
+condition: []
+
+action:
+  - action: todo.add_item
+    data:
+      item: "Update {{ project_name }} to {{ states[github_sensor].attributes.tag }}"
+      due_date: "{{ (now() + timedelta(days=due_date_offset)).strftime('%Y-%m-%d') }}"
+    target:
+      entity_id: !input todo_list
+
+variables:
+  github_sensor: !input github_sensor
+  project_name: !input project_name
+  due_date_offset: !input due_date_offset
+
+mode: single
